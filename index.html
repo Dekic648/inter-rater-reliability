@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inter-rater Reliability Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#f8f8f6;--bg2:#efefeb;--bg3:#e4e4df;
+    --ink:#151513;--ink2:#4a4a46;--ink3:#8a8a84;
+    --b1:rgba(21,21,19,0.1);--b2:rgba(21,21,19,0.18);
+    --strong:#1e6b3c;--strong-l:#e8f6ee;
+    --mod:#1a5276;--mod-l:#e8f4fd;
+    --fair:#7a4e00;--fair-l:#fff5e6;
+    --poor:#8b1a1a;--poor-l:#fdf0f0;
+    --rm:6px;--rl:10px;
+  }
+  body{font-family:'Space Grotesk',sans-serif;background:var(--bg3);color:var(--ink);min-height:100vh;padding:2rem 1rem}
+  .page{max-width:860px;margin:0 auto;background:var(--bg);border-radius:var(--rl);border:1px solid var(--b1);overflow:hidden}
+  .header{background:var(--ink);color:#fff;padding:1.5rem 2rem}
+  .header h1{font-size:18px;font-weight:500;letter-spacing:-.01em;margin-bottom:3px}
+  .header p{font-size:11px;opacity:.55;font-family:'Space Mono',monospace}
+  .body{padding:2rem}
+  .sl{font-size:10px;font-weight:500;color:var(--ink3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px;font-family:'Space Mono',monospace}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem}
+  @media(max-width:600px){.two-col{grid-template-columns:1fr}}
+  .input-area{border:1px solid var(--b1);border-radius:var(--rm);overflow:hidden}
+  .input-head{padding:8px 12px;background:var(--bg2);font-size:12px;font-weight:500;border-bottom:1px solid var(--b1)}
+  textarea{width:100%;padding:10px 12px;border:none;background:var(--bg);color:var(--ink);font-family:'Space Mono',monospace;font-size:12px;resize:vertical;min-height:180px;line-height:1.8}
+  textarea:focus{outline:none;background:#fffef8}
+  .parse-btn{width:100%;padding:9px;font-size:13px;border:1px solid var(--b2);border-radius:var(--rm);background:transparent;color:var(--ink2);cursor:pointer;font-family:'Space Grotesk',sans-serif;margin-bottom:1.5rem;transition:all .15s}
+  .parse-btn:hover{background:var(--bg2);color:var(--ink)}
+  .kappa-hero{text-align:center;padding:1.5rem;border-radius:var(--rl);margin-bottom:1.5rem;border:1px solid transparent}
+  .kappa-val{font-family:'Space Mono',monospace;font-size:56px;font-weight:700;line-height:1;margin-bottom:4px}
+  .kappa-label{font-size:14px;font-weight:500;margin-bottom:4px}
+  .kappa-interp{font-size:12px;opacity:.7}
+  .k-strong{background:var(--strong-l);border-color:#a3d9b8}.k-strong .kappa-val,.k-strong .kappa-label{color:var(--strong)}
+  .k-mod{background:var(--mod-l);border-color:#a8d4f5}.k-mod .kappa-val,.k-mod .kappa-label{color:var(--mod)}
+  .k-fair{background:var(--fair-l);border-color:#f5c842}.k-fair .kappa-val,.k-fair .kappa-label{color:var(--fair)}
+  .k-poor{background:var(--poor-l);border-color:#f5a5a5}.k-poor .kappa-val,.k-poor .kappa-label{color:var(--poor)}
+  .k-pending{background:var(--bg2);border-color:var(--b1)}.k-pending .kappa-val{color:var(--ink3)}.k-pending .kappa-label{color:var(--ink3)}
+  .stats-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:1.5rem}
+  .stat{background:var(--bg2);border-radius:var(--rm);padding:10px 12px;text-align:center}
+  .stat-val{font-family:'Space Mono',monospace;font-size:18px;font-weight:700;color:var(--ink);margin-bottom:2px}
+  .stat-label{font-size:10px;color:var(--ink3)}
+  .disagree-section{margin-bottom:1.5rem}
+  .disagree-table{width:100%;border-collapse:collapse;font-size:12px}
+  .disagree-table th{font-size:10px;font-family:'Space Mono',monospace;color:var(--ink3);font-weight:400;padding:6px 8px;text-align:left;border-bottom:1px solid var(--b1)}
+  .disagree-table td{padding:6px 8px;border-bottom:1px solid var(--b1);font-family:'Space Mono',monospace}
+  .disagree-table tr:last-child td{border-bottom:none}
+  .code-a{display:inline-block;padding:1px 6px;border-radius:3px;background:var(--mod-l);color:var(--mod);font-size:11px}
+  .code-b{display:inline-block;padding:1px 6px;border-radius:3px;background:var(--fair-l);color:var(--fair);font-size:11px}
+  .empty-state{text-align:center;padding:1.5rem;color:var(--ink3);font-size:12px}
+  .report-box{border:1px solid var(--b1);border-radius:var(--rl);overflow:hidden}
+  .report-head{padding:10px 14px;background:var(--bg2);display:flex;justify-content:space-between;align-items:center}
+  .report-head span{font-family:'Space Mono',monospace;font-size:10px;color:var(--ink3);letter-spacing:.05em;text-transform:uppercase}
+  .copy-btn{font-size:11px;padding:3px 8px;border:1px solid var(--b2);border-radius:var(--rm);background:transparent;color:var(--ink3);cursor:pointer;font-family:'Space Mono',monospace}
+  .copy-btn:hover{color:var(--ink);background:var(--bg3)}
+  .report-body{padding:14px;font-size:12px;line-height:1.8;color:var(--ink2);font-family:'Space Mono',monospace;white-space:pre-wrap}
+  .hint{font-size:11px;color:var(--ink3);margin-bottom:6px;line-height:1.5}
+  .divider{height:1px;background:var(--b1);margin:1.5rem 0}
+  .error-msg{font-size:12px;color:var(--poor);padding:8px 12px;background:var(--poor-l);border-radius:var(--rm);margin-bottom:1rem}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="header">
+    <h1>Inter-rater reliability calculator</h1>
+    <p>Cohen's kappa — agreement beyond chance for qualitative coding</p>
+  </div>
+  <div class="body">
+    <div class="sl">Enter codes — one observation per line</div>
+    <div class="hint">Each line = one observation. Both coders must code the same observations in the same order. Use any labels (words, numbers, letters).</div>
+    <div class="two-col">
+      <div class="input-area">
+        <div class="input-head">Coder A</div>
+        <textarea id="coder-a" placeholder="positive&#10;negative&#10;neutral&#10;positive&#10;negative&#10;positive&#10;neutral&#10;positive" oninput="autoCalc()"></textarea>
+      </div>
+      <div class="input-area">
+        <div class="input-head">Coder B</div>
+        <textarea id="coder-b" placeholder="positive&#10;negative&#10;positive&#10;positive&#10;negative&#10;positive&#10;negative&#10;positive" oninput="autoCalc()"></textarea>
+      </div>
+    </div>
+
+    <div id="error-box" style="display:none" class="error-msg"></div>
+
+    <div class="kappa-hero k-pending" id="kappa-hero">
+      <div class="kappa-val" id="kappa-val">—</div>
+      <div class="kappa-label" id="kappa-label">Enter codes above</div>
+      <div class="kappa-interp" id="kappa-interp">Cohen's κ will appear here</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat"><div class="stat-val" id="stat-n">—</div><div class="stat-label">observations</div></div>
+      <div class="stat"><div class="stat-val" id="stat-agree">—</div><div class="stat-label">% observed agreement</div></div>
+      <div class="stat"><div class="stat-val" id="stat-chance">—</div><div class="stat-label">% chance agreement</div></div>
+      <div class="stat"><div class="stat-val" id="stat-disagree">—</div><div class="stat-label">disagreements</div></div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="sl">Disagreements — items needing discussion</div>
+    <div class="disagree-section" id="disagree-section">
+      <div class="empty-state">Enter codes to see disagreements.</div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="sl">Methods statement</div>
+    <div class="report-box">
+      <div class="report-head"><span>Copy into report</span><button class="copy-btn" onclick="copyReport()">copy</button></div>
+      <div class="report-body" id="report-body">Enter codes above to generate a methods statement.</div>
+    </div>
+  </div>
+</div>
+<script>
+function parseLines(text){
+  return text.trim().split('\n').map(l=>l.trim().toLowerCase()).filter(l=>l.length>0);
+}
+
+function computeKappa(a,b){
+  if(a.length!==b.length)return null;
+  const n=a.length;
+  const cats=[...new Set([...a,...b])].sort();
+  let agree=0;
+  for(let i=0;i<n;i++)if(a[i]===b[i])agree++;
+  const pObs=agree/n;
+  // marginals
+  let pChance=0;
+  cats.forEach(c=>{
+    const pA=a.filter(x=>x===c).length/n;
+    const pB=b.filter(x=>x===c).length/n;
+    pChance+=pA*pB;
+  });
+  const kappa=(pObs-pChance)/(1-pChance);
+  return{kappa,pObs,pChance,n,agree,disagree:n-agree,cats};
+}
+
+function autoCalc(){
+  const aText=document.getElementById('coder-a').value;
+  const bText=document.getElementById('coder-b').value;
+  if(!aText.trim()||!bText.trim()){resetUI();return;}
+  const a=parseLines(aText), b=parseLines(bText);
+  const errBox=document.getElementById('error-box');
+  if(a.length!==b.length){
+    errBox.style.display='block';
+    errBox.textContent=`Coder A has ${a.length} lines, Coder B has ${b.length}. Both must have the same number of observations.`;
+    resetUI();return;
+  }
+  errBox.style.display='none';
+  const r=computeKappa(a,b);
+  if(!r){resetUI();return;}
+  displayResults(r,a,b);
+}
+
+function resetUI(){
+  const h=document.getElementById('kappa-hero');
+  h.className='kappa-hero k-pending';
+  document.getElementById('kappa-val').textContent='—';
+  document.getElementById('kappa-label').textContent='Enter codes above';
+  document.getElementById('kappa-interp').textContent='Cohen\'s κ will appear here';
+  ['stat-n','stat-agree','stat-chance','stat-disagree'].forEach(id=>document.getElementById(id).textContent='—');
+  document.getElementById('disagree-section').innerHTML='<div class="empty-state">Enter codes to see disagreements.</div>';
+  document.getElementById('report-body').textContent='Enter codes above to generate a methods statement.';
+}
+
+function displayResults(r,a,b){
+  const {kappa,pObs,pChance,n,agree,disagree,cats}=r;
+  const k=parseFloat(kappa.toFixed(3));
+  const interp=k>=0.8?{label:'Strong agreement',cls:'k-strong',desc:'Excellent reliability — suitable for reporting without qualification.'}
+    :k>=0.6?{label:'Moderate agreement',cls:'k-mod',desc:'Acceptable reliability. Note any systematic disagreements before finalising codes.'}
+    :k>=0.4?{label:'Fair agreement',cls:'k-fair',desc:'Reliability is marginal. Review coding scheme and resolve disagreements before reporting.'}
+    :{label:'Poor agreement',cls:'k-poor',desc:'Substantial disagreement. Do not report findings until reliability improves. Revisit category definitions.'};
+
+  const h=document.getElementById('kappa-hero');
+  h.className='kappa-hero '+interp.cls;
+  document.getElementById('kappa-val').textContent=k.toFixed(2);
+  document.getElementById('kappa-label').textContent=interp.label;
+  document.getElementById('kappa-interp').textContent=interp.desc;
+
+  document.getElementById('stat-n').textContent=n;
+  document.getElementById('stat-agree').textContent=(pObs*100).toFixed(1)+'%';
+  document.getElementById('stat-chance').textContent=(pChance*100).toFixed(1)+'%';
+  document.getElementById('stat-disagree').textContent=disagree;
+
+  // Disagreements
+  const diffs=[];
+  a.forEach((av,i)=>{if(av!==b[i])diffs.push({i:i+1,a:av,b:b[i]});});
+  const ds=document.getElementById('disagree-section');
+  if(diffs.length===0){
+    ds.innerHTML='<div class="empty-state" style="color:var(--strong)">Perfect agreement — no disagreements.</div>';
+  } else {
+    let t='<table class="disagree-table"><thead><tr><th>#</th><th>Coder A</th><th>Coder B</th></tr></thead><tbody>';
+    t+=diffs.map(d=>`<tr><td>${d.i}</td><td><span class="code-a">${d.a}</span></td><td><span class="code-b">${d.b}</span></td></tr>`).join('');
+    t+='</tbody></table>';
+    ds.innerHTML=t;
+  }
+
+  const catList=cats.join(', ');
+  const report=`Inter-rater reliability was assessed using Cohen's kappa for ${n} observations coded by two independent raters using the following categories: ${catList}.\n\nκ = ${k.toFixed(2)} (observed agreement = ${(pObs*100).toFixed(1)}%, chance agreement = ${(pChance*100).toFixed(1)}%). ${interp.label} (${interp.desc.split('—')[0].trim()}).\n${disagree>0?`${disagree} of ${n} observations (${(disagree/n*100).toFixed(0)}%) were coded differently between raters. These were resolved through discussion before finalising the analysis.`:'All observations were coded identically by both raters.'}\n\nInterpretation reference: κ < 0.40 = poor, 0.40–0.60 = fair, 0.61–0.80 = moderate, > 0.80 = strong (Landis & Koch 1977).`;
+  document.getElementById('report-body').textContent=report;
+}
+function copyReport(){
+  navigator.clipboard.writeText(document.getElementById('report-body').textContent);
+  const b=document.querySelector('.copy-btn');b.textContent='copied!';setTimeout(()=>b.textContent='copy',1500);
+}
+</script>
+<div class="groundedly-badge">Grounded in <a href="https://groundedly.vercel.app" target="_blank" rel="noopener">Groundedly</a></div>
+<style>.groundedly-badge{text-align:center;padding:1.5rem 1rem 0.5rem;font-size:11px;color:var(--ink3)}.groundedly-badge a{color:var(--mod);text-decoration:none;font-weight:500}.groundedly-badge a:hover{text-decoration:underline}</style>
+</body>
+</html>
